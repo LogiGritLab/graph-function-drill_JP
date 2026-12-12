@@ -853,11 +853,52 @@ button, input { font-family: inherit; }
 }
 </style>
 <!-- LOGIGRIT:HEAD:END -->
+<!-- LGL:TOOL_UI_CSS:START -->
+<style>
+.lg-brand-bar {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  padding: 6px 13px; margin-bottom: 12px; background: rgba(255, 255, 255, 0.9);
+  border: 1.5px solid rgba(100, 116, 139, 0.28); border-radius: 999px; font-size: 0.78rem;
+  backdrop-filter: blur(6px); box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+}
+html[data-lg-theme="dark"] .lg-brand-bar, html[data-theme="dark"] .lg-brand-bar { background: rgba(28, 35, 51, 0.92); border-color: #334155; }
+.lg-brand-home { display: inline-flex; align-items: center; gap: 5px; font-weight: 800; color: #1d4ed8; text-decoration: none; }
+html[data-lg-theme="dark"] .lg-brand-home, html[data-theme="dark"] .lg-brand-home { color: #93c5fd; }
+.lg-brand-home:hover { text-decoration: underline; }
+.lg-brand-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.lg-pill-btn {
+  appearance: none; display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 999px; border: 1.5px solid rgba(100, 116, 139, 0.35);
+  background: rgba(248, 250, 252, 0.92); color: #1e293b; font-size: 0.75rem; font-weight: 700;
+  text-decoration: none; cursor: pointer; transition: all 0.15s ease;
+}
+.lg-pill-btn:hover { border-color: #1d4ed8; color: #1d4ed8; }
+html[data-lg-theme="dark"] .lg-pill-btn, html[data-theme="dark"] .lg-pill-btn { background: #242d42; color: #e2e8f0; border-color: #475569; }
+html[data-lg-theme="dark"] body { background: #141821 !important; color: #eef2ff !important; }
+html[data-lg-theme="dark"] .bg-pattern { opacity: 0.25; }
+html[data-lg-theme="dark"] .card, html[data-lg-theme="dark"] .controls, html[data-lg-theme="dark"] .stat,
+html[data-lg-theme="dark"] .nav-tabs, html[data-lg-theme="dark"] .formula-banner, html[data-lg-theme="dark"] .hint-box,
+html[data-lg-theme="dark"] .lab-controls, html[data-lg-theme="dark"] .lab-summary {
+  background: #1c2333 !important; color: #eef2ff !important; border-color: #334155 !important;
+}
+html[data-lg-theme="dark"] .choice-btn, html[data-lg-theme="dark"] .chip:not(.active),
+html[data-lg-theme="dark"] .btn-tool:not(.active), html[data-lg-theme="dark"] .btn-ghost {
+  background: #242d42 !important; color: #eef2ff !important; border-color: #475569 !important;
+}
+html[data-lg-theme="dark"] .header h1, html[data-lg-theme="dark"] .question-prompt, html[data-lg-theme="dark"] .formula-banner-main { color: #f8fafc !important; }
+</style>
+<!-- LGL:TOOL_UI_CSS:END -->
 </head>
 <body>
   <div class="bg-pattern" aria-hidden="true"></div>
 
   <div class="app">
+<!-- LGL:TOOL_BRAND:START -->
+<div class="lg-brand-bar">
+  <a class="lg-brand-home" href="https://logigritlab.github.io/">← LogiGrit Lab</a>
+  <div class="lg-brand-right"><a class="lg-pill-btn" href="https://logigritlab.github.io/graph-function-drill_EN/">🌐 English</a><button type="button" class="lg-pill-btn" id="lgDarkToggle" title="Toggle Dark Mode">🌙</button></div>
+</div>
+<!-- LGL:TOOL_BRAND:END -->
     <!-- Header -->
     <header class="header">
       <div class="header-brand">
@@ -1120,6 +1161,7 @@ let streak = 0;
 let bestStreak = 0;
 
 let locked = false;
+let lastSelectedIndex = null;
 let hintRevealed = false;
 let currentProblem = null;
 let lastSignature = '';
@@ -1299,7 +1341,9 @@ function formulaHtml(form, params, withDomain = true) {
   if (!withDomain) return { tex, main, domain: null, html: main };
   const dom = domainOf(form, params);
   // 余白を追加し、括弧で囲み、数式と高さが揃うようにインライン化
-  const domainHtml = `<span class="domain" style="margin-left: 16px; margin-top: 0; display: inline;">（${T().domain}${renderKatex(dom.text)}）</span>`;
+  const openP = isJa ? '（' : ' (';
+  const closeP = isJa ? '）' : ')';
+  const domainHtml = `<span class="domain" style="margin-left: 16px; margin-top: 0; display: inline;">${openP}${T().domain}${renderKatex(dom.text)}${closeP}</span>`;
   return { tex, main, domain: dom, html: main + domainHtml };
 }
 
@@ -1397,7 +1441,7 @@ function buildStepHintHtml(form, params) {
       case 'ax2q': return '💡 <strong>着眼点:</strong> $y$ 軸上の頂点 $(0, q)$ から $q$ がすぐ分かります。符号に注意してもう1つの通過点を代入しましょう。';
       case 'axp2': return '💡 <strong>着眼点:</strong> $x$ 軸上の頂点 $(p, 0)$ を読み取ります。式に入れるときは $(x - p)^2$ と<strong>符号が逆</strong>になる点に注意！';
       case 'axp2q': return '💡 <strong>着眼点:</strong> まず頂点 $(p, q)$ の座標を読み取ります。$y=a(x-p)^2+q$ の $(x-p)$ の符号と、グラフの開く向き（$a$ の正負）を確認しましょう。';
-      case 'kx': return '💡 <strong>着眼点:</strong> グラフが右上・左下にあれば $k>0$、左上・右下にあれば $k<0$ です。通る点の $x \times y$ がそのまま $k$ になります。';
+      case 'kx': return '💡 <strong>着眼点:</strong> グラフが右上・左下にあれば $k>0$、左上・右下にあれば $k<0$ です。通る点の $x \\times y$ がそのまま $k$ になります。';
       case 'kxp': return '💡 <strong>着眼点:</strong> 赤い破線（垂直な漸近線 $x=p$）の位置から分母の $x-p$ が決まります。';
       case 'kxpq': return '💡 <strong>着眼点:</strong> 2本の漸近線の交点 $(p, q)$ を読み取ると、分母の $x-p$ と定数項 $+q$ がわかります。';
     }
@@ -2013,7 +2057,7 @@ function renderQuestion(problem) {
     layout.innerHTML = `
       <div class="question-topbar">
         <p class="question-prompt">${T().g2fPrompt}</p>
-        <button type="button" class="btn-hint" id="hintBtn" ${showSupport ? 'disabled' : ''}>
+        <button type="button" class="btn-hint" id="hintBtn" ${(hintRevealed || locked) ? 'disabled' : ''}>
           ${hintRevealed ? T().hintUsed : T().hintBtn}
         </button>
       </div>
@@ -2078,7 +2122,7 @@ function renderQuestion(problem) {
     layout.innerHTML = `
       <div class="question-topbar">
         <p class="question-prompt">${T().f2gPrompt}</p>
-        <button type="button" class="btn-hint" id="hintBtn" ${showSupport ? 'disabled' : ''}>
+        <button type="button" class="btn-hint" id="hintBtn" ${(hintRevealed || locked) ? 'disabled' : ''}>
           ${hintRevealed ? T().hintUsed : T().hintBtn}
         </button>
       </div>
@@ -2138,6 +2182,7 @@ function selectChoice(index) {
   if (locked || !currentProblem) return;
   if (index < 0 || index >= currentProblem.optionsParams.length) return;
   locked = true;
+  lastSelectedIndex = index;
 
   const { mode, correctIndex, explanation, form, correctParams, optionsParams, primaryPoint } = currentProblem;
   const isCorrect = index === correctIndex;
@@ -2215,6 +2260,7 @@ function selectChoice(index) {
 
 function newProblem() {
   locked = false;
+  lastSelectedIndex = null;
   hintRevealed = false;
   const explanationEl = document.getElementById('explanation');
   explanationEl.hidden = true;
@@ -2478,8 +2524,47 @@ document.getElementById('explanation').addEventListener('click', (e) => {
 document.getElementById('langBtn').addEventListener('click', () => {
   isJa = !isJa;
   applyControlHighlights();
-  if (appMode === 'lab') renderLab();
-  else if (currentProblem) renderQuestion(currentProblem);
+  if (appMode === 'lab') {
+    renderLab();
+  } else if (currentProblem) {
+    const wasLocked = locked;
+    const prevChoice = lastSelectedIndex;
+    currentProblem.explanation = buildExplanation(
+      currentProblem.form,
+      currentProblem.correctParams,
+      currentProblem.mode,
+      currentProblem.primaryPoint,
+      currentProblem.correctIndex
+    );
+    renderQuestion(currentProblem);
+    if (wasLocked && prevChoice !== null) {
+      const isCorrect = prevChoice === currentProblem.correctIndex;
+      document.getElementById('questionArea').querySelectorAll('.choice-btn').forEach((btn) => {
+        btn.disabled = true;
+        const iNum = Number(btn.dataset.index);
+        const badge = btn.querySelector('.choice-badge');
+        if (iNum === currentProblem.correctIndex) {
+          btn.classList.add('is-correct');
+          if (badge) badge.textContent = T().correct;
+        } else if (iNum === prevChoice && !isCorrect) {
+          btn.classList.add('is-wrong');
+          if (badge) badge.textContent = T().incorrect;
+        } else {
+          btn.classList.add('is-dimmed');
+        }
+        const feat = btn.querySelector('.graph-features');
+        if (feat) feat.hidden = false;
+      });
+      const fmt = formulaHtml(currentProblem.form, currentProblem.correctParams, true);
+      const explanationEl = document.getElementById('explanation');
+      explanationEl.innerHTML = explanationToHtml(
+        currentProblem.explanation, isCorrect, fmt.tex, fmt.domain, currentProblem.mode, currentProblem.correctIndex
+      );
+      explanationEl.hidden = false;
+      const nextContainer = document.getElementById('nextBtnContainer');
+      if (nextContainer) nextContainer.style.display = 'block';
+    }
+  }
 });
 
 document.getElementById('resetBtn').addEventListener('click', () => {
@@ -2520,5 +2605,26 @@ if (typeof katex !== 'undefined') {
   window.addEventListener('load', init);
 }
 </script>
+<!-- LGL:TOOL_UI_JS:START -->
+<script>
+(function() {
+  const KEY = 'logigrit_dark_mode';
+  const btn = document.getElementById('lgDarkToggle');
+  if (!btn) return;
+  function apply(dark) {
+    document.documentElement.setAttribute('data-lg-theme', dark ? 'dark' : 'light');
+    btn.textContent = dark ? '☀️' : '🌙';
+  }
+  let isDark = false;
+  try { isDark = localStorage.getItem(KEY) === '1'; } catch (e) {}
+  apply(isDark);
+  btn.addEventListener('click', () => {
+    isDark = !isDark;
+    apply(isDark);
+    try { localStorage.setItem(KEY, isDark ? '1' : '0'); } catch (e) {}
+  });
+})();
+</script>
+<!-- LGL:TOOL_UI_JS:END -->
 </body>
 </html>
